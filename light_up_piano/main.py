@@ -1,4 +1,8 @@
 from dataclasses import dataclass
+from time import perf_counter
+
+import mido
+
 from light_up_piano.led_strip import LedStrip, HSV
 
 
@@ -67,11 +71,46 @@ def keyboard_state_to_led_state(keyboard_state: list[KeyState]) -> list[HSV]:
     return led_state
 
 
+def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyState]:
+    keyboard_state = [KeyState(is_pressed=False, velocity=0) for _ in range(88)]
+    for note, msg in midi_messages.items():
+        if 21 <= note <= 108:
+            key_idx = note - 21
+            if msg.type == "note_on":
+                keyboard_state[key_idx] = KeyState(is_pressed=True, velocity=msg.velocity)
+            elif msg.type == "note_off":
+                keyboard_state[key_idx] = KeyState(is_pressed=False, velocity=0)
+    return keyboard_state
+
+
 def main():
     PORT = "COM11"
-    BAUDRATE = 1000000
+    BAUDRATE = 2000000
+    TIMER_PERIOD_SEC = 0.05
 
+    # Initialize LED strip object
+    led_strip = LedStrip(port=PORT, baudrate=BAUDRATE)
+
+    # Open MIDI port
+    midi_port = mido.open_input()
+
+    # Store most recently received MIDI messages keyed by note
+    midi_messages: dict[int, mido.Message] = {}
+
+    while True:
+
+        start_time = perf_counter()
+
+        # Collect MIDI messages for TIMER_PERIOD_SEC seconds
+        while (perf_counter - start_time) < TIMER_PERIOD_SEC:
+            for msg in midi_port.iter_pending():
+                # Only store note_on and note_off messages, since those are the only ones we care about
+                if msg.type in ["note_on", "note_off"]:
+                    midi_messages[msg.note] = msg
     
+        keyboard_state = build_keyboard_state(midi_messages)
+        led_state = keyboard_state_to_led_state(keyboard_state)
+        led_strip.set_all_leds(led_state)
 
 
 if __name__ == "__main__":
