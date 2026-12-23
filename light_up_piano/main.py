@@ -58,9 +58,9 @@ def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
 def keyboard_state_to_led_state(keyboard_state: list[KeyState]) -> list[HSV]:
     _validate_keyboard_state(keyboard_state)
 
-    COLOR = 96  # Green
+    COLOR = 255
     SATURATION = 255
-    BRIGHTNESS = 64
+    BRIGHTNESS = 128
 
     led_state = [HSV(0, 0, 0) for _ in range(144)]
     for key_idx, key_state in enumerate(keyboard_state):
@@ -86,7 +86,7 @@ def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyStat
 def main():
     PORT = "COM11"
     BAUDRATE = 2000000
-    TIMER_PERIOD_SEC = 0.05
+    TIMER_PERIOD_SEC = 0.01
 
     # Initialize LED strip object
     led_strip = LedStrip(port=PORT, baudrate=BAUDRATE)
@@ -102,7 +102,7 @@ def main():
         start_time = perf_counter()
 
         # Collect MIDI messages for TIMER_PERIOD_SEC seconds
-        while (perf_counter - start_time) < TIMER_PERIOD_SEC:
+        while (perf_counter() - start_time) < TIMER_PERIOD_SEC:
             for msg in midi_port.iter_pending():
                 # Only store note_on and note_off messages, since those are the only ones we care about
                 if msg.type in ["note_on", "note_off"]:

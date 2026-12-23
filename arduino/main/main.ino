@@ -61,6 +61,9 @@ void loop() {
 
   }
 
+  // Reverse the array
+  reverseArray(leds, NUM_LEDS);
+
   // Update all the LEDs at once
   FastLED.show();
 
@@ -68,3 +71,16 @@ void loop() {
   Serial.print("ACK\n");
 
 }
+
+void reverseArray(CRGB arr[], int n) {
+  int left = 0;
+  int right = n - 1;
+  while (left < right) {
+    CRGB temp = arr[left];
+    arr[left] = arr[right];
+    arr[right] = temp;
+    left++;
+    right--;
+  }
+}
+
