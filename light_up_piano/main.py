@@ -55,20 +55,23 @@ def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
         raise ValueError("Keyboard is not 88 keys long!")
 
 
-def keyboard_state_to_led_state(keyboard_state: list[KeyState]) -> list[HSV]:
+def keyboard_state_to_led_state(led_state: list[HSV], keyboard_state: list[KeyState]) -> None:
     _validate_keyboard_state(keyboard_state)
 
     COLOR = 255
     SATURATION = 255
     BRIGHTNESS = 128
+    FADE_INCREMENT = 10
 
-    led_state = [HSV(0, 0, 0) for _ in range(144)]
     for key_idx, key_state in enumerate(keyboard_state):
+        led_indices = key_to_led_indices(key_idx=key_idx)
         if key_state.is_pressed:
-            led_indices = key_to_led_indices(key_idx=key_idx)
             for led_idx in led_indices:
                 led_state[led_idx] = HSV(hue=COLOR, saturation=SATURATION, value=BRIGHTNESS)
-    return led_state
+        else:
+            for led_idx in led_indices:
+                # Fade out
+                led_state[led_idx].value = max(led_state[led_idx].value - FADE_INCREMENT, 0)
 
 
 def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyState]:
@@ -91,6 +94,8 @@ def main():
     # Initialize LED strip object
     led_strip = LedStrip(port=PORT, baudrate=BAUDRATE)
 
+    led_state = [HSV(0, 0, 0) for _ in range(led_strip.num_leds)]
+
     # Open MIDI port
     midi_port = mido.open_input()
 
@@ -109,7 +114,7 @@ def main():
                     midi_messages[msg.note] = msg
     
         keyboard_state = build_keyboard_state(midi_messages)
-        led_state = keyboard_state_to_led_state(keyboard_state)
+        keyboard_state_to_led_state(led_state=led_state, keyboard_state=keyboard_state)
         led_strip.set_all_leds(led_state)
 
 
