@@ -68,27 +68,9 @@ Key indices / LED indices (first octave)
 - G: (10, {16, 17})
 - Ab: (11, 18)
 
-White keys (first octave):
-- A: (0, {0, 1})
-- B: (2, {3, 4})
-- C: (3, {5, 6})
-- D: (5, {8, 9})
-- E: (7, {11, 12})
-- F: (8, {13, 14})
-- G: (10, {16, 17})
-
-Black keys (first octave):
-- Bb: (1, 2)
-- Db: (4, 7)
-- Eb: (6, 10)
-- Gb: (9, 15)
-- Ab: (11, 18)
-
 Given key index i from 0 to 87, the following operations will tell you which key and octave:
 - Key: i % 12. This returns a value from 0 through 11
 - Octave: i // 12. Zero corresponds to the fist octave, etc.
-
-A similar pattern can produce an LED index / indices given a key and octave.
 
 ## Arduino Nano: Render PC Output
 
