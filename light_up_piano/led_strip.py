@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import serial
-from time import sleep
+from time import sleep, perf_counter
 
 
 @dataclass
@@ -108,7 +108,6 @@ class LedStrip:
 def test_color_cycle():
     PORT = "COM11"
     BAUDRATE = 1000000
-    DELAY_SEC = 0.0001
 
     led_strip = LedStrip(
         port=PORT,
@@ -123,9 +122,15 @@ def test_color_cycle():
 
     while True:
         # Cycle through all colors
+        start_time = perf_counter()
         for hue in range(256):
             set_all_leds(hue=hue, saturation=255, value=64)
-            sleep(DELAY_SEC)
+        end_time = perf_counter()
+        elapsed_time = end_time - start_time
+        time_per_update = elapsed_time / 256
+        update_hz = 1 / time_per_update
+        print(f"Time to cycle through all colors: {elapsed_time} seconds.")
+        print(f"Time per LED udpate: {time_per_update} seconds ({update_hz} Hz).")
 
 if __name__ == "__main__":
     test_color_cycle()
