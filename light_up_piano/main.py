@@ -63,16 +63,16 @@ def keyboard_state_to_led_state(led_state: list[HSV], keyboard_state: list[KeySt
     # START_COLOR = 25  # Orange
     # END_COLOR = 0  # Red
     SATURATION = 255
-    BRIGHTNESS = 128
-    BRIGHTNESS_FADE_INCREMENT = 10
-    COLOR_FADE_INCREMENT = 5  # For cyan to green
-    # COLOR_FADE_INCREMENT = 10  # For orange to red
+    MAX_BRIGHTNESS = 128
+    BRIGHTNESS_FADE_INCREMENT = 5
+    COLOR_FADE_INCREMENT = 3  # For cyan to green
+    # COLOR_FADE_INCREMENT = 5  # For orange to red
 
     for key_idx, key_state in enumerate(keyboard_state):
         led_indices = key_to_led_indices(key_idx=key_idx)
         if key_state.is_pressed:
             for led_idx in led_indices:
-                led_state[led_idx] = HSV(hue=START_COLOR, saturation=SATURATION, value=BRIGHTNESS)
+                led_state[led_idx] = HSV(hue=START_COLOR, saturation=SATURATION, value=MAX_BRIGHTNESS)
         else:
             for led_idx in led_indices:
                 # Fade brightness
