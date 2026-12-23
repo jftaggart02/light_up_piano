@@ -58,15 +58,15 @@ def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
 def keyboard_state_to_led_state(led_state: list[HSV], keyboard_state: list[KeyState]) -> None:
     _validate_keyboard_state(keyboard_state)
 
-    # START_COLOR = 128  # Cyan
-    # END_COLOR = 96  # Green
-    START_COLOR = 25  # Orange
-    END_COLOR = 0  # Red
+    START_COLOR = 128  # Cyan
+    END_COLOR = 96  # Green
+    # START_COLOR = 25  # Orange
+    # END_COLOR = 0  # Red
     SATURATION = 255
     BRIGHTNESS = 128
     BRIGHTNESS_FADE_INCREMENT = 10
-    # COLOR_FADE_INCREMENT = 5  # For cyan to green
-    COLOR_FADE_INCREMENT = 10  # For orange to red
+    COLOR_FADE_INCREMENT = 5  # For cyan to green
+    # COLOR_FADE_INCREMENT = 10  # For orange to red
 
     for key_idx, key_state in enumerate(keyboard_state):
         led_indices = key_to_led_indices(key_idx=key_idx)
