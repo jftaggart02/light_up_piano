@@ -17,7 +17,7 @@ char buffer[CHUNK_SIZE];
 
 void setup() {
   // Initialize LED strip
-  FastLED.addLeds<LED_TYPE, LED_PIN>(leds, NUM_LEDS);
+  FastLED.addLeds<LED_TYPE, LED_PIN, GRB>(leds, NUM_LEDS);
 
   // Begin serial communication with computer
   Serial.begin(BAUD_RATE);

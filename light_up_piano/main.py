@@ -58,20 +58,27 @@ def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
 def keyboard_state_to_led_state(led_state: list[HSV], keyboard_state: list[KeyState]) -> None:
     _validate_keyboard_state(keyboard_state)
 
-    COLOR = 255
+    # START_COLOR = 128  # Cyan
+    # END_COLOR = 96  # Green
+    START_COLOR = 25  # Orange
+    END_COLOR = 0  # Red
     SATURATION = 255
     BRIGHTNESS = 128
-    FADE_INCREMENT = 10
+    BRIGHTNESS_FADE_INCREMENT = 10
+    # COLOR_FADE_INCREMENT = 5  # For cyan to green
+    COLOR_FADE_INCREMENT = 10  # For orange to red
 
     for key_idx, key_state in enumerate(keyboard_state):
         led_indices = key_to_led_indices(key_idx=key_idx)
         if key_state.is_pressed:
             for led_idx in led_indices:
-                led_state[led_idx] = HSV(hue=COLOR, saturation=SATURATION, value=BRIGHTNESS)
+                led_state[led_idx] = HSV(hue=START_COLOR, saturation=SATURATION, value=BRIGHTNESS)
         else:
             for led_idx in led_indices:
-                # Fade out
-                led_state[led_idx].value = max(led_state[led_idx].value - FADE_INCREMENT, 0)
+                # Fade brightness
+                led_state[led_idx].value = max(led_state[led_idx].value - BRIGHTNESS_FADE_INCREMENT, 0)
+                # Fade color
+                led_state[led_idx].hue = max(led_state[led_idx].hue - COLOR_FADE_INCREMENT, END_COLOR)
 
 
 def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyState]:
