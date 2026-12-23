@@ -13,5 +13,5 @@ git clone https://github.com/jftaggart02/light_up_piano.git
 cd light_up_piano
 python -m venv venv
 . ./venv/Scripts/activate
-pip install -r requirements.txt
+pip install -e .
 ```

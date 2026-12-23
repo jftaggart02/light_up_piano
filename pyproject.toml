@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "light_up_piano"
+version = "0.1.0"
+dependencies = [
+    "mido[ports-rtmidi]",
+    "pyserial",
+]
+
+[tool.setuptools]
+packages = ["light_up_piano"]
