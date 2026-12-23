@@ -8,7 +8,7 @@ Responsibilities of the PC:
 
 Since MIDI Messages show up on key press and key release, the PC will need to remember which keys are on and which keys are off at any given time.
 
-I'm thinking that the PC runs a script on a timer cadence. In-between timer ticks, the PC is accumulating MIDI messages and updating the "state" of the keyboard (which keys are being pressed and which keys are not). On the timer tick, the PC sends the state of the keyboard to the arduino.
+I'm thinking that the PC runs a script on a timer cadence. In-between timer ticks, the PC is accumulating MIDI messages and updating the "state" of the keyboard (which keys are being pressed and which keys are not). On the timer tick, the PC translates the state of the keyboard into the state of the LEDs and sends it to the arduino.
 
 ### MIDI Messages
 
@@ -77,7 +77,43 @@ Given key index i from 0 to 87, the following operations will tell you which key
 Responsibilities of the Arduino:
 - Translate computer commands (which LED, what color, how bright) into actual LED lighting.
 
-I'm thinking the Arduino first waits for a "GO" flag from the PC. Once it receives the GO flag, it runs a mainloop that constantly checks for X Bytes (however long the message needs to be). Once there are X bytes in the buffer, it reads them to determine which LEDs need to be on, how bright, and what color. Then, it lights up the LEDs accordingly.
-
 ## Serial Interface
 
+How many bytes do we need to send the state of the keyboard (not including the pedal)?
+- 88 keys
+- Each key:
+    - On/off (one byte)
+    - Velocity (one byte)
+- 176 bytes in total
+
+How many bytes to send the state of the LEDs?
+- 144 LEDs
+- Each LED:
+    - Brightness (one byte)
+    - Color (three bytes)
+- 576 bytes in total
+
+What is baud rate? Bits per second.
+- 9600 baud = 9600 bits per second
+- 2,000,000 baud = 2,000,000 bits per second
+
+How many bytes are being sent each second?
+- each byte sent is 10 bits: one start bit, eight data bits, and one stop bit
+- Example: 2,000,000 baud = 200,000 bytes per second
+
+At 9600 baud, it takes ~1 ms to send one byte. So, it would take ~176 ms (~5.68 Hz) to send the state of the keyboard and ~576 ms (~1.74 Hz) to send the state of the LEDs. Yikes!
+
+The Arduino nano can have a baud rate of up to two million. In that case, it takes 5 microseconds to send one byte. Therefore, it would take ~2.8 ms (~347 Hz) to send the state of the LEDs and ~0.88 ms (~1136 Hz) to send the state of the keyboard.
+
+Since I can send the state of the LEDs really fast, it might be nice to handle as much logic as possible on the PC side in Python and send the state of the LEDs to the arduino.
+
+### Handshake Protocol on Startup
+
+When a computer opens a serial communication with an Arduino (such as Nano or Uno), it triggers the auto-reset of the Arduino. This may take several milliseconds. Therefore, the computer should not immediately send messages and assume the Arduino is ready to receive them. Rather, a simple handshake protocol should be implemented. For example:
+1. Computer opens serial communication with Arduino
+2. Arduino resets and sends a "READY\n" message when ready.
+3. When computer receives the "READY\n" message, it begins sending messages
+
+### How should state of LEDs be sent and received?
+
+Messages cannot be delimited by a newline since we are sending raw data over the serial port. Each byte can be any value between 0 and 127, which can be any ASCII character. Rather, after Arduino sends "ready" signal, it should read, for example, 576 bytes at a time and assume that the computer is sending the proper number of bytes.
