@@ -4,7 +4,7 @@
 #define NUM_LEDS 144
 #define LED_PIN 6
 #define LED_TYPE WS2812
-#define BAUD_RATE 1000000  // Bits per second
+#define BAUD_RATE 2000000  // Bits per second
 #define NUM_CHUNKS 9
 #define CHUNK_SIZE 48
 #define LEDS_PER_CHUNK 16
@@ -58,7 +58,6 @@ void loop() {
     if (chunk < NUM_CHUNKS - 1) {
       Serial.print("ACK\n");
     }
-    
 
   }
 
