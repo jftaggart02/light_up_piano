@@ -79,33 +79,22 @@ Responsibilities of the Arduino:
 
 ## Serial Interface
 
-How many bytes do we need to send the state of the keyboard (not including the pedal)?
-- 88 keys
-- Each key:
-    - On/off (one byte)
-    - Velocity (one byte)
-- 176 bytes in total
-
 How many bytes to send the state of the LEDs?
 - 144 LEDs
 - Each LED:
-    - Brightness (one byte)
-    - Color (three bytes)
-- 576 bytes in total
+    - Brightness (one Byte)
+    - Saturation (one Byte)
+    - Hue (one Byte)
+- 432 bytes in total
 
 What is baud rate? Bits per second.
-- 9600 baud = 9600 bits per second
-- 2,000,000 baud = 2,000,000 bits per second
+- Example: 2,000,000 baud = 2,000,000 bits per second
 
 How many bytes are being sent each second?
 - each byte sent is 10 bits: one start bit, eight data bits, and one stop bit
-- Example: 2,000,000 baud = 200,000 bytes per second
+- Example: 2,000,000 baud = 200,000 bytes per second (5 microseconds per byte)
 
-At 9600 baud, it takes ~1 ms to send one byte. So, it would take ~176 ms (~5.68 Hz) to send the state of the keyboard and ~576 ms (~1.74 Hz) to send the state of the LEDs. Yikes!
-
-The Arduino nano can have a baud rate of up to two million. In that case, it takes 5 microseconds to send one byte. Therefore, it would take ~2.8 ms (~347 Hz) to send the state of the LEDs and ~0.88 ms (~1136 Hz) to send the state of the keyboard.
-
-Since I can send the state of the LEDs really fast, it might be nice to handle as much logic as possible on the PC side in Python and send the state of the LEDs to the arduino.
+To send the state of the LEDs, it would take 2.16 ms. That limits refresh rate to 462 Hz.
 
 ### Handshake Protocol on Startup
 
@@ -116,4 +105,4 @@ When a computer opens a serial communication with an Arduino (such as Nano or Un
 
 ### How should state of LEDs be sent and received?
 
-Messages cannot be delimited by a newline since we are sending raw data over the serial port. Each byte can be any value between 0 and 127, which can be any ASCII character. Rather, after Arduino sends "ready" signal, it should read, for example, 576 bytes at a time and assume that the computer is sending the proper number of bytes.
+Messages cannot be delimited by a newline since we are sending raw data over the serial port. Each byte can be any value between 0 and 127, which can be any ASCII character. Rather, after Arduino sends "ready" signal, it should read, for example, 432 bytes at a time and assume that the computer is sending the proper number of bytes.
