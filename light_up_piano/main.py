@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import argparse
 
 import mido
 
@@ -210,6 +211,9 @@ def run_light_up_piano(
 
 
 def main() -> None:
+    arg_parser = argparse.ArgumentParser(description="Run the light up piano code.")
+    arg_parser.add_argument("port", type=str, required=True, help="The port the Arduino is plugged into.")
+    args = arg_parser.parse_args()
 
     color_effect_params = ColorEffectParams(
         start_color=128,
@@ -221,7 +225,7 @@ def main() -> None:
     )
 
     run_light_up_piano(
-        port="COM11", 
+        port=args.port, 
         baudrate=2000000,
         color_effect_params_black=color_effect_params,
         color_effect_params_white=color_effect_params,
