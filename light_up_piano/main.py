@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from time import perf_counter
 
 import mido
 
@@ -12,11 +11,50 @@ class KeyState:
     velocity: int
 
 
+def clip_int(value: int, min_value: int, max_value: int) -> int:
+    return max(min(value, max_value), min_value)
+
+
+@dataclass
+class ColorEffectParams:
+    start_color: int = 128
+    end_color: int = 96
+    saturation: int = 255
+    max_brightness: int = 128
+    brightness_fade_increment: int = 5
+    color_fade_increment: int = 3
+
+    def __post_init__(self) -> None:
+
+        # Brightness fade increment must be postiive
+        if self.brightness_fade_increment < 0:
+            self.brightness_fade_increment = self.brightness_fade_increment * -1
+
+        # For now, color fade increment must be positive
+        if self.color_fade_increment < 0:
+            self.color_fade_increment = self.color_fade_increment * -1
+
+        # All fields must be between 0 and 255
+        self.start_color = clip_int(self.start_color, 0, 255)
+        self.end_color = clip_int(self.end_color, 0, 255)
+        self.saturation = clip_int(self.saturation, 0, 255)
+        self.max_brightness = clip_int(self.max_brightness, 0, 255)
+        self.brightness_fade_increment = clip_int(self.brightness_fade_increment, 0, 255)
+        self.color_fade_increment = clip_int(self.color_fade_increment, 0, 255)
+
+        # For now, start color must be greater than end color
+        if self.start_color < self.end_color:
+            raise ValueError("Start color must be greater than end color (this will be fixed in a future release).")
+
+
 def key_to_led_indices(key_idx: int) -> list[int]:
     """Given a piano key number (0-87), return the corresponding LED indices (between 2 and 141)."""
+
+    # Determine note and octave.
     octave = key_idx // 12
     note = key_idx % 12
 
+    # Determine LED indices in first octave based on the note in the first octave
     if note == 0:  # A
         led_indices = [0, 1]
     elif note == 1:  # Bb
@@ -62,46 +100,53 @@ def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
         raise ValueError("Keyboard is not 88 keys long!")
 
 
-def keyboard_state_to_led_state(led_state: list[HSV], keyboard_state: list[KeyState]) -> None:
+def keyboard_state_to_led_state(
+    led_state: list[HSV], 
+    keyboard_state: list[KeyState], 
+    params_white: ColorEffectParams,
+    params_black: ColorEffectParams,
+) -> None:
+    # Ensure keyboard state has the correct number of keys
     _validate_keyboard_state(keyboard_state)
 
-    # Colors:
-    # Cyan: 96
-    # Orange: 25
-    # Green: 128
-    # Red: 0
-
-    START_COLOR_1 = 128  # Cyan
-    END_COLOR_1 = 96  # Green
-    START_COLOR_2 = 128  # Cyan
-    END_COLOR_2 = 96  # Green
-    SATURATION = 255
-    MAX_BRIGHTNESS = 128
-    BRIGHTNESS_FADE_INCREMENT = 5
-    COLOR_FADE_INCREMENT_1 = 3  # For cyan to green
-    COLOR_FADE_INCREMENT_2 = 3  # For cyan to green
-
+    # For each key on the keyboard
     for key_idx, key_state in enumerate(keyboard_state):
+
+        # Determine the corresponding LEDs on the light strip
         led_indices = key_to_led_indices(key_idx=key_idx)
+
+        # Determine if the key is a white or black key
         white = is_white_key(key_idx)
+
+        # If the key is pressed, light it up full brightness in the start color
         if key_state.is_pressed:
             for led_idx in led_indices:
+
+                # Color and brightness depend on whether the key is white or black
                 if white:
-                    led_state[led_idx] = HSV(hue=START_COLOR_1, saturation=SATURATION, value=MAX_BRIGHTNESS)
+                    led_state[led_idx] = HSV(
+                        hue=params_white.start_color, 
+                        saturation=params_white.saturation, 
+                        value=params_white.max_brightness,
+                    )
                 else:
-                    led_state[led_idx] = HSV(hue=START_COLOR_2, saturation=SATURATION, value=MAX_BRIGHTNESS)
+                    led_state[led_idx] = HSV(
+                        hue=params_black.start_color, 
+                        saturation=params_black.saturation, 
+                        value=params_black.max_brightness,
+                    )
+
+        # If the key has been released, decrease the brightness and shift the color towards the end color
         else:
             for led_idx in led_indices:
+
+                # Brightness and color fade effects depend on whether the key is white or black
                 if white:
-                    # Fade brightness
-                    led_state[led_idx].value = max(led_state[led_idx].value - BRIGHTNESS_FADE_INCREMENT, 0)
-                    # Fade color
-                    led_state[led_idx].hue = max(led_state[led_idx].hue - COLOR_FADE_INCREMENT_1, END_COLOR_1)
+                    led_state[led_idx].value = max(led_state[led_idx].value - params_white.brightness_fade_increment, 0)
+                    led_state[led_idx].hue = max(led_state[led_idx].hue - params_white.color_fade_increment, params_white.end_color)
                 else:
-                    # Fade brightness
-                    led_state[led_idx].value = max(led_state[led_idx].value - BRIGHTNESS_FADE_INCREMENT, 0)
-                    # Fade color
-                    led_state[led_idx].hue = max(led_state[led_idx].hue - COLOR_FADE_INCREMENT_2, END_COLOR_2)
+                    led_state[led_idx].value = max(led_state[led_idx].value - params_black.brightness_fade_increment, 0)
+                    led_state[led_idx].hue = max(led_state[led_idx].hue - params_black.color_fade_increment, params_black.end_color)
 
 
 def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyState]:
@@ -116,14 +161,18 @@ def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyStat
     return keyboard_state
 
 
-def main():
-    PORT = "COM11"
-    BAUDRATE = 2000000
-    TIMER_PERIOD_SEC = 0.01
-
+def run_light_up_piano(
+    port: str,
+    baudrate: int,
+    color_effect_params_white: ColorEffectParams,
+    color_effect_params_black: ColorEffectParams,
+    reverse_keyboard: bool,
+) -> None:
+    
     # Initialize LED strip object
-    led_strip = LedStrip(port=PORT, baudrate=BAUDRATE)
+    led_strip = LedStrip(port=port, baudrate=baudrate)
 
+    # Create initial LED state (all LEDs off)
     led_state = [HSV(0, 0, 0) for _ in range(led_strip.num_leds)]
 
     # Open MIDI port
@@ -132,21 +181,52 @@ def main():
     # Store most recently received MIDI messages keyed by note
     midi_messages: dict[int, mido.Message] = {}
 
+    # Main loop
     while True:
 
-        start_time = perf_counter()
+        # Store all MIDI messages received so far
+        for msg in midi_port.iter_pending():
+            # Only store note_on and note_off messages, since those are the only ones we care about for now
+            if msg.type in ["note_on", "note_off"]:
+                midi_messages[msg.note] = msg
 
-        # Collect MIDI messages for TIMER_PERIOD_SEC seconds
-        while (perf_counter() - start_time) < TIMER_PERIOD_SEC:
-            for msg in midi_port.iter_pending():
-                # Only store note_on and note_off messages, since those are the only ones we care about
-                if msg.type in ["note_on", "note_off"]:
-                    midi_messages[msg.note] = msg
-    
+        # Based on the most recently received MIDI messages, determine the state of the keyboard
         keyboard_state = build_keyboard_state(midi_messages)
-        keyboard_state_to_led_state(led_state=led_state, keyboard_state=keyboard_state)
+
+        # Reverse the keyboard if specified
+        if reverse_keyboard:
+            keyboard_state.reverse()
+
+        # Based on the current state of the LEDs and the state of the keyboard, update the state of the LEDs
+        keyboard_state_to_led_state(
+            led_state=led_state, 
+            keyboard_state=keyboard_state, 
+            params_white=color_effect_params_white, 
+            params_black=color_effect_params_black,
+        )
+
+        # Tell the arduino to update the LEDs
         led_strip.set_all_leds(led_state)
 
+
+def main() -> None:
+
+    color_effect_params = ColorEffectParams(
+        start_color=128,
+        end_color=96,
+        saturation=255,
+        max_brightness=128,
+        brightness_fade_increment=5,
+        color_fade_increment=3,
+    )
+
+    run_light_up_piano(
+        port="COM11", 
+        baudrate=2000000,
+        color_effect_params_black=color_effect_params,
+        color_effect_params_white=color_effect_params,
+        reverse_keyboard=True,
+    )
 
 if __name__ == "__main__":
     main()
