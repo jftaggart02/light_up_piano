@@ -111,3 +111,4 @@ Messages cannot be delimited by a newline since we are sending raw data over the
 
 - Make a GUI for setting the color effect parameters and reversing the LED indices
 - Have the pedal change the color effect (no fade with no pedal, fade with pedal)
+- Add command line arguments for baud rate and keyboard reverse
