@@ -106,3 +106,8 @@ When a computer opens a serial communication with an Arduino (such as Nano or Un
 ### How should state of LEDs be sent and received?
 
 Messages cannot be delimited by a newline since we are sending raw data over the serial port. Each byte can be any value between 0 and 127, which can be any ASCII character. Rather, after Arduino sends "ready" signal, it should read, for example, 432 bytes at a time and assume that the computer is sending the proper number of bytes.
+
+## Todo
+
+- Make a GUI for setting the color effect parameters and reversing the LED indices
+- Have the pedal change the color effect (no fade with no pedal, fade with pedal)
