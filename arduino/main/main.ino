@@ -62,7 +62,7 @@ void loop() {
   }
 
   // Reverse the array
-  reverseArray(leds, NUM_LEDS);
+  // reverseArray(leds, NUM_LEDS);
 
   // Update all the LEDs at once
   FastLED.show();
