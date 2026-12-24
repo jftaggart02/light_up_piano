@@ -50,6 +50,13 @@ def key_to_led_indices(key_idx: int) -> list[int]:
     return shifted_led_indices
 
 
+def is_white_key(key_idx: int) -> bool:
+    note = key_idx % 12
+    if note in {0, 2, 3, 5, 7, 8, 10}:
+        return True
+    return False
+
+
 def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
     if len(keyboard_state) != 88:
         raise ValueError("Keyboard is not 88 keys long!")
@@ -58,27 +65,43 @@ def _validate_keyboard_state(keyboard_state: list[KeyState]) -> None:
 def keyboard_state_to_led_state(led_state: list[HSV], keyboard_state: list[KeyState]) -> None:
     _validate_keyboard_state(keyboard_state)
 
-    START_COLOR = 128  # Cyan
-    END_COLOR = 96  # Green
-    # START_COLOR = 25  # Orange
-    # END_COLOR = 0  # Red
+    # Colors:
+    # Cyan: 96
+    # Orange: 25
+    # Green: 128
+    # Red: 0
+
+    START_COLOR_1 = 128  # Cyan
+    END_COLOR_1 = 96  # Green
+    START_COLOR_2 = 128  # Cyan
+    END_COLOR_2 = 96  # Green
     SATURATION = 255
     MAX_BRIGHTNESS = 128
     BRIGHTNESS_FADE_INCREMENT = 5
-    COLOR_FADE_INCREMENT = 3  # For cyan to green
-    # COLOR_FADE_INCREMENT = 5  # For orange to red
+    COLOR_FADE_INCREMENT_1 = 3  # For cyan to green
+    COLOR_FADE_INCREMENT_2 = 3  # For cyan to green
 
     for key_idx, key_state in enumerate(keyboard_state):
         led_indices = key_to_led_indices(key_idx=key_idx)
+        white = is_white_key(key_idx)
         if key_state.is_pressed:
             for led_idx in led_indices:
-                led_state[led_idx] = HSV(hue=START_COLOR, saturation=SATURATION, value=MAX_BRIGHTNESS)
+                if white:
+                    led_state[led_idx] = HSV(hue=START_COLOR_1, saturation=SATURATION, value=MAX_BRIGHTNESS)
+                else:
+                    led_state[led_idx] = HSV(hue=START_COLOR_2, saturation=SATURATION, value=MAX_BRIGHTNESS)
         else:
             for led_idx in led_indices:
-                # Fade brightness
-                led_state[led_idx].value = max(led_state[led_idx].value - BRIGHTNESS_FADE_INCREMENT, 0)
-                # Fade color
-                led_state[led_idx].hue = max(led_state[led_idx].hue - COLOR_FADE_INCREMENT, END_COLOR)
+                if white:
+                    # Fade brightness
+                    led_state[led_idx].value = max(led_state[led_idx].value - BRIGHTNESS_FADE_INCREMENT, 0)
+                    # Fade color
+                    led_state[led_idx].hue = max(led_state[led_idx].hue - COLOR_FADE_INCREMENT_1, END_COLOR_1)
+                else:
+                    # Fade brightness
+                    led_state[led_idx].value = max(led_state[led_idx].value - BRIGHTNESS_FADE_INCREMENT, 0)
+                    # Fade color
+                    led_state[led_idx].hue = max(led_state[led_idx].hue - COLOR_FADE_INCREMENT_2, END_COLOR_2)
 
 
 def build_keyboard_state(midi_messages: dict[int, mido.Message]) -> list[KeyState]:
